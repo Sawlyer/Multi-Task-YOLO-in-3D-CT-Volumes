@@ -1,0 +1,42 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+
+# Datasets and medical images (keep out of Git)
+data/
+dataset/
+datasets/
+*.nii
+*.nii.gz
+*.nrrd
+*.dcm
+*.zip
+*.part
+*.tar
+*.tar.gz
+
+# Experiment outputs and model weights
+runs/
+results/
+outputs/
+checkpoints/
+weights/
+*.pt
+*.pth
+*.ckpt
+*.sif
+slurm-*.out
+logs/
+tmp/
+*.log
+
+# Local secrets/configuration
+.env
+.env.*
+!.env.example
