@@ -12,12 +12,14 @@ Sur **60 scanners réservés**, la nouvelle référence 3D atteint **0,890 de mA
 
 Pour le contrôle qualité, les troncatures simulées atteignent **0,950 de F1 macro**. La classification de quatre familles de défauts d'intensité simulés atteint **0,996 de F1 macro** sur la simulation la plus faible, sur 45 scanners supplémentaires. La validation sur des défauts réels annotés reste à faire.
 
+Un benchmark court a ensuite exécuté les codes d'origine de RadYOLO, MedYOLO et nnU-Net sur le même sous-ensemble annoté. **RadYOLO obtient le meilleur score externe, 0,508 de mAP à IoU 0,50.** À taille d'entraînement et budget court comparables, notre modèle dense atteint 0,722.
+
 ## Parcours de lecture
 
 - Pages 2 à 4 · Du scanner à la mesure. Formats, organes, données, partitions et sens des scores.
-- Pages 5 à 8 · Localisation. Petit pilote, YOLO par coupe, modèle 3D dense et résultats comparés.
-- Pages 9 et 10 · Couverture et intensités. Fabrication des défauts, mesures et erreurs.
-- Pages 11 à 14 · Exécution, reprise sur Juliet, état des livrables et références.
+- Pages 5 à 9 · Localisation. Petit pilote, YOLO par coupe, modèle 3D dense et références externes.
+- Pages 10 et 11 · Couverture et intensités. Fabrication des défauts, mesures et erreurs.
+- Pages 12 à 15 · Exécution, reprise sur Juliet, état des livrables et références.
 
 Le meilleur localisateur est une référence de segmentation 3D. Le contrôle de couverture s'appuie sur ses sorties, tandis que le contrôle d'intensité utilise un modèle séparé. L'adaptation YOLO multitâche réunissant les trois fonctions reste un objectif du projet.
 
@@ -166,7 +168,28 @@ Sur RTX 5080, après chargement et fenêtrage, le forward présente une médiane
 
 <!-- page -->
 
-# 8 Détecter une troncature simulée
+# 8 Comparer RadYOLO MedYOLO et nnU-Net
+
+## Les trois codes officiels ont tourné
+
+**RadYOLO** adapte YOLO11 à la détection et à la segmentation 3D. L'essai entraîne son détecteur de boîtes, avec la variante nano. **MedYOLO** adapte une architecture issue de YOLOv5 à la prédiction de boîtes 3D à partir d'ancres. **nnU-Net v2** configure et entraîne un réseau de segmentation. Ses masques sont convertis en boîtes pour la mesure. Chaque code part de poids aléatoires. [RadYOLO][rad] · [MedYOLO][medyolo] · [nnU-Net][nncode]
+
+## Un protocole court et commun
+
+Les quatre méthodes sont entraînées sur **256 CT renseignés pour les quatre organes**, avec **25 CT de réglage, 20 époques planifiées, 43 lots par époque et une grille de 96³**. Le modèle dense PRJIAV est réentraîné sur ce sous-ensemble. Les **60 scanners réservés** restent ceux de la campagne précédente. La comparaison conserve une boîte par organe et ignore les cibles indéterminées. Le chiffre de 0,890 du modèle dense sur 480 sujets relève de la campagne précédente.
+
+<!-- figure external -->
+
+- **RadYOLO** · mAP 3D de **0,886 / 0,508 / 0,055** aux seuils IoU **0,25 / 0,50 / 0,75**. Meilleure référence externe à 0,50. À 0,75, beaucoup de boîtes restent trop décalées ou trop larges.
+- **MedYOLO** · **0,632 / 0,205 / 0,011**. Le foie atteint 0,594 d'AP à 0,50. Les boîtes des deux reins et de la rate concentrent les erreurs.
+- **nnU-Net** · **0,450 / 0,363 / 0,205**. À 0,50, le foie atteint 0,931 et la rate 0,522 d'AP. Les deux reins restent à 0 dans cet entraînement court.
+- **Dense PRJIAV réentraîné** · **0,890 / 0,722 / 0,336** dans le protocole à 256 sujets.
+
+Le budget court limite les conclusions après convergence, en particulier pour nnU-Net. Les normalisations, pertes et règles de sélection diffèrent. Les résultats décrivent les recettes testées sur ce jeu. Les commandes et ajustements Windows figurent dans le [guide des références externes][extguide].
+
+<!-- page -->
+
+# 9 Détecter une troncature simulée
 
 ## Construire une réponse connue
 
@@ -190,7 +213,7 @@ Le benchmark valide la méthode sur des coupes artificielles dont la vérité te
 
 <!-- page -->
 
-# 9 Détecter une erreur de conversion simulée
+# 10 Détecter une erreur de conversion simulée
 
 ## Corruptions testées
 
@@ -215,7 +238,7 @@ Les quatre familles et les plages de paramètres sont représentées pendant l'e
 
 <!-- page -->
 
-# 10 Du code aux preuves d’exécution
+# 11 Du code aux preuves d’exécution
 
 ## Ce que fait chaque partie
 
@@ -228,7 +251,7 @@ Les quatre familles et les plages de paramètres sont représentées pendant l'e
 
 Le travail local a utilisé **Windows 11**, **Python 3.12.10**, une **RTX 5080** de 16 Go, le pilote **621.47** et **PyTorch 2.9.1+cu128**. Le contrôle a affiché CUDA disponible, une capacité de calcul 12.0 et des gradients CUDA pour les deux références. L'environnement Ultralytics du témoin utilisait la version 8.3.228. [Roues PyTorch][torch] · [Matrice CUDA NVIDIA][cuda]
 
-**12 tests unitaires** passent. Ils couvrent l'ordre et la mise à l'échelle DICOM, les grilles NIfTI, la reconstruction 3D, le rappel, les troncatures artificielles et l'ignorance des labels inconnus. Le nouveau modèle a été relu sur un NIfTI réel et une série DICOM synthétique. Le point d'entrée historique a également été relancé avec un ancien checkpoint. Le DICOM synthétique vérifie le fonctionnement logiciel. La performance sur DICOM réel reste inconnue.
+**13 tests unitaires** passent. Ils couvrent l'ordre et la mise à l'échelle DICOM, les grilles NIfTI, la reconstruction 3D, le rappel, les troncatures, l'ignorance des labels inconnus et la conversion des axes des boîtes externes. Le nouveau modèle a été relu sur un NIfTI réel et une série DICOM synthétique. Le point d'entrée historique a également été relancé avec un ancien checkpoint. Le DICOM synthétique vérifie le fonctionnement logiciel. La performance sur DICOM réel reste inconnue.
 
 ## Traces à garder avec chaque expérience
 
@@ -236,7 +259,7 @@ Conserver hors de Git le manifeste, la provenance et le checksum du dataset, les
 
 <!-- page -->
 
-# 11 GitHub et reprise du projet
+# 12 GitHub et reprise du projet
 
 ## Ce que disent les neuf tickets
 
@@ -292,6 +315,7 @@ Dans la copie locale, `prjiav-local` contient les éléments suivants.
 - `BILAN_DENSE.md` et `dense-holdout-2027/metrics.json` · Résultats réservés, AP, latence, mémoire et comparaison à la boîte médiane.
 - `fixed-large-2027/metrics.json`, `dense-coverage-2027/metrics.json` et `hu-wide-2027/metrics.json` · Ancien modèle, couverture et contrôle HU élargi.
 - `dense-prepared/partitions.json` et `dense-frozen-checkpoint.sha256` · Affectation des sujets et empreinte du checkpoint sélectionné.
+- `external/` · Clones, manifeste commun et mesures des références externes. [Guide des références externes][extguide].
 
 <!-- page -->
 
@@ -333,5 +357,8 @@ Dans la copie locale, `prjiav-local` contient les éléments suivants.
 [nnunet]: https://www.nature.com/articles/s41592-020-01008-z
 [nndetection]: https://miccai2021.org/openaccess/paperlinks/2021/09/01/341-Paper1836.html
 [medyolo]: https://pmc.ncbi.nlm.nih.gov/articles/PMC11612059/
+[rad]: https://github.com/FraunhoferMEVIS/RadYOLO/tree/5fb261c99c4ceeaed4b8d9de7e82da4fc2486fbb
+[nncode]: https://github.com/MIC-DKFZ/nnUNet/tree/3a1662f86bc873a0ade7d4dc2c28778ad71b89bf
+[extguide]: https://github.com/Sawlyer/Multi-Task-YOLO-in-3D-CT-Volumes/blob/prjiav/rapport-final/BENCHMARK_EXTERNE.md
 [torch]: https://pytorch.org/get-started/previous-versions/
 [cuda]: https://docs.nvidia.com/datacenter/tesla/drivers/latest/cuda-toolkit-driver-and-architecture-matrix.html

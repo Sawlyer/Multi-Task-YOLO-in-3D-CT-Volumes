@@ -7,9 +7,17 @@ from prjiav.dense_coverage import axial_crops
 from prjiav.dense_model import DenseModel, component_boxes, dense_loss, windows
 from prjiav.dense_prepare import resize
 from prjiav.dense_train import mask_targets
+from prjiav.external_benchmark import from_center, xyzwhd
 
 
 class DensePipelineTest(unittest.TestCase):
+    def test_external_box_format_preserves_different_xyz_axes(self):
+        bounds = np.array([.15, .20, .30, .65, .60, .90])
+        center = xyzwhd(bounds)
+        zxy = center[[2, 0, 1, 5, 3, 4]]
+        np.testing.assert_allclose(zxy, [.60, .40, .40, .60, .50, .40])
+        np.testing.assert_allclose(from_center(zxy[[1, 2, 0, 4, 5, 3]]), bounds)
+
     def test_components_use_half_open_xyz_grid(self):
         maps = np.zeros((4, 6, 8, 10), dtype=np.float32)
         maps[1, 1:4, 2:6, 3:8] = .8

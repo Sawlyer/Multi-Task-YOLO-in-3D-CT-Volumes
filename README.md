@@ -14,6 +14,8 @@ See [PILOTE_DENSE.md](PILOTE_DENSE.md) for the larger evaluation, the dense 3D r
 
 The [project report](docs/Rapport_PRJIAV.pdf) explains the experiments and results in French. Its [Markdown source](docs/Rapport_PRJIAV.md) is also available.
 
+See [BENCHMARK_EXTERNE.md](BENCHMARK_EXTERNE.md) for the RadYOLO, MedYOLO, and nnU-Net benchmark on a matched training subset.
+
 ## Compute environment
 
 The planned compute target is Juliet on MesoNET (Slurm, your assigned account, partition `mesonet`) using the validated PyTorch 25.09 Apptainer image. All GPU work must run in a Slurm allocation, not on the Juliet login node.
