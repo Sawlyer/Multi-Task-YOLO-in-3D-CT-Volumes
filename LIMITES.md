@@ -1,6 +1,6 @@
 # Limites à étudier avec TotalSegmentator v3.0.0
 
-Ce document liste les limites sur lesquelles on peut travailler avec les CT et les masques disponibles. Le [protocole du test officiel](docs/TEST_OFFICIEL.md) fixe le périmètre et les règles de l’évaluation de localisation.
+Ce document liste les limites sur lesquelles on peut travailler avec les CT et les masques disponibles. Le [protocole](docs/TEST_OFFICIEL.md) et les [résultats du test officiel](docs/RESULTATS_TEST_OFFICIEL.md) détaillent l’évaluation de localisation.
 
 1. **Composition des cohortes.** Le contrôle d’empreintes des CT officiels a été réalisé. Vérifier maintenant la répartition des tailles de volume, du spacing et des masques renseignés. Le choix de sujets avec quatre masques renseignés pour l’entraînement peut favoriser les CT couvrant mieux l’abdomen.
 2. **Précision des boîtes.** La sortie du localisateur est à demi résolution. Une grande fausse composante peut supplanter l’organe. Comparer les erreurs par face en millimètres et ventiler les résultats selon la taille de l’organe et le champ visible. Le test officiel compare quatre configurations denses figées aux mêmes seuils IoU.
