@@ -1,0 +1,23 @@
+{
+  "id": "tsv3-official-localization-v1",
+  "archive_md5": "0728beea76475e92cdb3160e228265d1",
+  "cohort_sizes": {"train": 1631, "val": 199, "test": 109},
+  "development_partition_sha256": "7a9b62037f6f69d84c3344b2f450040c11d24107c55243aa79dbb65400f3cf03",
+  "unused_duplicate_group_sha256": ["ac749b224ec07242856186a1bb78540d6f738b8fe783fd99298cf56922ace266"],
+  "development_manifests": {
+    "dense-cohort/manifest.json": "c293d6fcc023c2b47be78346a8ad2e069a260c5f597f2dfb9a37c0c58b918132",
+    "pilot-cohort/manifest.json": "541288089394ea9bef86ba6baccd1b50a31198a4148a109e594f14b95c94890b",
+    "hu-extra-holdout/manifest.json": "3d2a975f5504718fca5fb2588dfd07d77fa8ea6ca4521291ec58675501220fc9"
+  },
+  "primary_model": "linear128",
+  "primary_metric": "macro 3D AP at IoU 0.50",
+  "secondary_iou": [0.25, 0.75],
+  "batch_size": 6,
+  "bootstrap_seed": 2027,
+  "models": [
+    {"name": "linear128", "checkpoint": "reunion/linear-128-dense/model.pt", "sha256": "fc128d05cc0844f195f699114905f48bee8704f4f74d8356a34e6ce5c8d471cb", "shape_xyz": [128, 128, 128], "resampling": "linear", "component_threshold": 0.5},
+    {"name": "linear96", "checkpoint": "external/dense-matched-run/model.pt", "sha256": "07e801687443faa32e4da6293141b5a1ac1b0e175b20364825dd1d2aee6edb93", "shape_xyz": [96, 96, 96], "resampling": "linear", "component_threshold": 0.5},
+    {"name": "lanczos128", "checkpoint": "reunion/lanczos-128-dense/model.pt", "sha256": "1f2b076b35fd9b212097c46e3b5ee570fcdb6543101bcb56aa03da26ee3cd670", "shape_xyz": [128, 128, 128], "resampling": "lanczos", "component_threshold": 0.35},
+    {"name": "lanczos96", "checkpoint": "reunion/lanczos-dense/model.pt", "sha256": "5d4b1aa52197bf55e66f9f593194998cabf536495d76e5b18431fd6713adc7ba", "shape_xyz": [96, 96, 96], "resampling": "lanczos", "component_threshold": 0.65}
+  ]
+}

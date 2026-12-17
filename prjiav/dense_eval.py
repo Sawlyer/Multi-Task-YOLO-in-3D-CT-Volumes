@@ -68,6 +68,10 @@ def main():
     args = parser.parse_args()
     if args.batch_size < 1:
         parser.error("batch size must be positive")
+    evaluate_checkpoint(args)
+
+
+def evaluate_checkpoint(args):
     args.output.mkdir(parents=True, exist_ok=False)
     device = torch.device(args.device)
     cuda = device.type == "cuda"
@@ -99,6 +103,7 @@ def main():
                         present=present, **arrays)
     print(f"{args.partition} mAP50 {metrics['ap3d']['0.5']['mean']:.4f}, "
           f"median-box prior {prior_metrics['ap3d']['0.5']['mean']:.4f}", flush=True)
+    return result
 
 
 if __name__ == "__main__":
