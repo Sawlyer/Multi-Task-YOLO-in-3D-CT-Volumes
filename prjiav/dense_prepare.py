@@ -8,25 +8,18 @@ import shutil
 
 import nibabel as nib
 import numpy as np
-from scipy.ndimage import affine_transform
-
 from prjiav.cohort import ORGANS
+from prjiav.resampling import METHODS, output_affine, resample_hu, resize
 
 
-def resize(volume, shape, order):
-    """Align the edges of the source and output voxel grids."""
-    scale = np.divide(volume.shape, shape)
-    return affine_transform(volume, scale, offset=(scale - 1) / 2,
-                            output_shape=shape, order=order, mode="nearest")
-
-
-def prepare_case(root, subject, destination, shape):
+def prepare_case(root, subject, destination, shape, method="linear"):
     folder = root / subject
     image = nib.load(folder / "ct.nii.gz")
-    volume = nib.as_closest_canonical(image).get_fdata(dtype=np.float32)
+    canonical = nib.as_closest_canonical(image)
+    volume = canonical.get_fdata(dtype=np.float32)
     if volume.ndim != 3 or not np.isfinite(volume).all():
         raise ValueError(f"{subject}: invalid CT")
-    ct = np.rint(resize(np.clip(volume, -1200, 2000), shape, 1)).astype(np.int16)
+    ct = np.rint(resample_hu(volume, shape, method)).astype(np.int16)
     masks = np.zeros(shape, dtype=np.uint8)
     boxes = np.zeros((len(ORGANS), 6), dtype=np.float32)
     present = np.full(len(ORGANS), -1, dtype=np.int8)
@@ -45,7 +38,7 @@ def prepare_case(root, subject, destination, shape):
             masks |= resize(mask.astype(np.uint8, copy=False), shape, 0) << index
     path = destination / f"{subject}.npz"
     np.savez(path, ct=ct.transpose(2, 1, 0).copy(), masks=masks.transpose(2, 1, 0).copy(),
-             boxes=boxes, present=present)
+             boxes=boxes, present=present, affine_xyz=output_affine(canonical.affine, volume.shape, shape))
     return subject, present.tolist()
 
 
@@ -55,8 +48,10 @@ def main():
     parser.add_argument("manifest", type=Path)
     parser.add_argument("output", type=Path)
     parser.add_argument("--shape", type=int, nargs=3, default=(96, 96, 96))
+    parser.add_argument("--resampling", choices=METHODS, default="linear")
     parser.add_argument("--workers", type=int, default=4)
     parser.add_argument("--holdout", type=int, default=60, help="Subjects reserved from validation")
+    parser.add_argument("--fixed-partitions", type=Path, help="Reuse train, tune and holdout from a prepared cohort")
     args = parser.parse_args()
     if min(*args.shape, args.workers, args.holdout) < 1:
         parser.error("shape, workers and holdout must be positive")
@@ -65,10 +60,21 @@ def main():
     train = sorted(s for s, row in subjects.items() if row["partition"] == "train")
     validation = sorted((s for s, row in subjects.items() if row["partition"] == "val"),
                         key=lambda s: hashlib.sha256(f"dense-holdout:{manifest['seed']}:{s}".encode()).digest())
-    if len(validation) <= args.holdout or not train:
-        parser.error("need training and validation subjects beyond the holdout count")
-    assignments = {"train": train, "tune": sorted(validation[args.holdout:]),
-                   "holdout": sorted(validation[:args.holdout])}
+    if args.fixed_partitions:
+        assignments = json.loads(args.fixed_partitions.read_text())["subjects"]
+        if set(assignments) != {"train", "tune", "holdout"} or not all(assignments.values()):
+            parser.error("expected nonempty train, tune and holdout lists")
+        for split, members in assignments.items():
+            allowed = set(train if split == "train" else validation)
+            if not set(members) <= allowed:
+                parser.error(f"{split} contains subjects outside its source partition")
+        if len(set().union(*assignments.values())) != sum(map(len, assignments.values())):
+            parser.error("fixed partitions contain repeated subjects")
+    else:
+        if len(validation) <= args.holdout or not train:
+            parser.error("need training and validation subjects beyond the holdout count")
+        assignments = {"train": train, "tune": sorted(validation[args.holdout:]),
+                       "holdout": sorted(validation[:args.holdout])}
     args.output.parent.mkdir(exist_ok=True, parents=True)
     bytes_required = 3 * int(np.prod(args.shape)) * sum(map(len, assignments.values()))
     if shutil.disk_usage(args.output.parent).free < bytes_required * 1.01:
@@ -78,7 +84,7 @@ def main():
         for partition, members in assignments.items():
             destination = args.output / partition
             destination.mkdir()
-            jobs = [pool.submit(prepare_case, args.root, subject, destination, tuple(args.shape))
+            jobs = [pool.submit(prepare_case, args.root, subject, destination, tuple(args.shape), args.resampling)
                     for subject in members]
             counts = np.zeros(len(ORGANS), dtype=int)
             for job in jobs:
@@ -87,6 +93,7 @@ def main():
             print(f"{partition}: {len(members)} subjects, positive organs {counts.tolist()}", flush=True)
     (args.output / "partitions.json").write_text(json.dumps({
         "subjects": assignments, "shape_xyz": args.shape, "seed": manifest["seed"],
+        "resampling": args.resampling,
         "source_manifest_sha256": hashlib.sha256(args.manifest.read_bytes()).hexdigest(),
     }, indent=2) + "\n")
 

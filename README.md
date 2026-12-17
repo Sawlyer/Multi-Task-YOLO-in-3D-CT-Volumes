@@ -16,6 +16,8 @@ The [project report](docs/Rapport_PRJIAV.pdf) explains the experiments and resul
 
 See [BENCHMARK_EXTERNE.md](BENCHMARK_EXTERNE.md) for the RadYOLO, MedYOLO, and nnU-Net benchmark on a matched training subset.
 
+See [LIMITES.md](LIMITES.md) for current methodological limits and priorities, and the [follow-up experiments](docs/Suite_experiences.md) for the native crop and YOLO resolution experiments.
+
 ## Compute environment
 
 The planned compute target is Juliet on MesoNET (Slurm, your assigned account, partition `mesonet`) using the validated PyTorch 25.09 Apptainer image. All GPU work must run in a Slurm allocation, not on the Juliet login node.

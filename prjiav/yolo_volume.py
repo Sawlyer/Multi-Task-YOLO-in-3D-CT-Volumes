@@ -42,8 +42,13 @@ def main():
     parser.add_argument("--batch-size", type=int, default=8)
     parser.add_argument("--device", default="0")
     parser.add_argument("--confidence", type=float, default=0.001)
+    parser.add_argument("--reconstruction-confidence", type=float, nargs="+",
+                        help="Evaluate one or more minimum slice scores before assembling volumes")
     parser.add_argument("--evaluate-test", action="store_true")
     args = parser.parse_args()
+    thresholds = args.reconstruction_confidence or [args.confidence]
+    if not 0 <= args.confidence <= 1 or any(not args.confidence <= t <= 1 for t in thresholds):
+        parser.error("reconstruction confidence must be in [confidence, 1]")
     from ultralytics import YOLO
 
     split = "test" if args.evaluate_test else "val"
@@ -66,7 +71,8 @@ def main():
     if tuple(model.names.values()) != ORGANS:
         raise ValueError("Unexpected checkpoint organ order")
     device = model.predictor.device
-    present, scores, detected, overlaps, cases, timings = [], [], [], [], {}, []
+    present, timings, peaks = [], [], []
+    cases = {t: {} for t in thresholds}
     for subject, item in subjects.items():
         shape = np.array(item["shape_xyz"])
         slices = [[] for _ in ORGANS]
@@ -87,7 +93,8 @@ def main():
                     slices[label].append((z, confidence, box))
         if z_indices:
             raise RuntimeError(f"Slices missing from predictions for {subject}")
-        proposals = [reconstruct(items, shape[2], stride) for items in slices]
+        proposals = {t: [reconstruct([item for item in items if item[1] >= t], shape[2], stride)
+                         for items in slices] for t in thresholds}
         if device.type == "cuda":
             torch.cuda.synchronize(device)
         timings.append(perf_counter() - start)
@@ -95,24 +102,26 @@ def main():
         known = [1 if label["status"] == "present" else -1 for label in labels]
         target = np.array([np.array(label["box_voxel_half_open"]).ravel() / np.tile(shape, 2)
                            if flag == 1 else np.zeros(6) for flag, label in zip(known, labels)])
-        boxes = np.array([proposal[0] if proposal else np.zeros(6) for proposal in proposals])
-        case_iou = iou3d(boxes, target)
-        confidence = [proposal[1] if proposal else 0 for proposal in proposals]
         present.append(known)
-        detected.append([proposal is not None for proposal in proposals])
-        scores.append(confidence)
-        overlaps.append(case_iou)
-        cases[subject] = {"iou": case_iou.tolist(), "present": known, "scores": confidence,
-                          "boxes_xyz_normalized": boxes.tolist(),
-                          "cuda_peak_allocated_bytes": torch.cuda.max_memory_allocated(device)
-                          if device.type == "cuda" else None}
-    peaks = [case["cuda_peak_allocated_bytes"] for case in cases.values()]
-    result = {"partition": split, "stride": stride, "options": vars(args), "volumes": len(cases),
-              "ap3d": detection_metrics(np.array(present), np.array(scores), np.array(overlaps),
-                                        np.array(detected)),
+        peak = torch.cuda.max_memory_allocated(device) if device.type == "cuda" else None
+        peaks.append(peak)
+        for threshold, predictions in proposals.items():
+            boxes = np.array([p[0] if p else np.zeros(6) for p in predictions])
+            cases[threshold][subject] = {"iou": iou3d(boxes, target).tolist(), "present": known,
+                "scores": [p[1] if p else 0 for p in predictions], "boxes_xyz_normalized": boxes.tolist(),
+                "detected": [p is not None for p in predictions], "cuda_peak_allocated_bytes": peak}
+    metrics = {}
+    for threshold, group in cases.items():
+        scores, overlaps, detected = (np.array([row[key] for row in group.values()])
+                                      for key in ("scores", "iou", "detected"))
+        metrics[threshold] = detection_metrics(np.array(present), scores, overlaps, detected)
+    result = {"partition": split, "stride": stride, "options": vars(args), "volumes": len(subjects),
+              "ap3d": metrics[thresholds[0]],
+              "reconstruction_confidence": thresholds[0],
+              "ap3d_by_reconstruction_confidence": metrics,
               "seconds_per_volume": float(np.mean(timings)),
               "cuda_peak_allocated_bytes": max(peaks) if device.type == "cuda" else None,
-              "by_subject": cases}
+              "by_subject": cases[thresholds[0]]}
     args.output.write_text(json.dumps(result, indent=2, default=str) + "\n")
 
 

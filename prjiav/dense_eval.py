@@ -75,6 +75,9 @@ def main():
     model = DenseModel().to(device=device, memory_format=memory_format)
     checkpoint = torch.load(args.checkpoint, map_location="cpu", weights_only=True)
     model.load_state_dict(checkpoint["model"])
+    preparation = json.loads((args.data / "partitions.json").read_text())
+    if preparation.get("resampling", "linear") != checkpoint.get("resampling", "linear"):
+        raise ValueError("Prepared resampling method differs from checkpoint")
     subjects, ct, packed, target, present = load_partition(args.data, args.partition, device)
     del packed
     if list(reversed(ct.shape[-3:])) != checkpoint["shape_xyz"]:

@@ -101,6 +101,8 @@ def main():
     if min(args.epochs, args.batch_size, args.evaluate_every, args.lr) <= 0:
         parser.error("epochs, batch size, learning rate and evaluation interval must be positive")
     args.output.mkdir(parents=True, exist_ok=False)
+    partition_file = args.data / "partitions.json"
+    resampling = json.loads(partition_file.read_text()).get("resampling", "linear") if partition_file.exists() else "linear"
     torch.manual_seed(args.seed)
     device = torch.device(args.device)
     cuda = device.type == "cuda"
@@ -155,6 +157,7 @@ def main():
                     best = rank
                     torch.save({"model": model.state_dict(), "threshold": threshold, "epoch": epoch,
                                 "shape_xyz": list(reversed(ct.shape[-3:])),
+                                "resampling": resampling,
                                 "median_boxes": torch.from_numpy(prior)}, args.output / "model.pt")
             print(f"tune best AP50 {best[0]:.4f}, mIoU {best[1]:.4f}", flush=True)
         history.append(record)

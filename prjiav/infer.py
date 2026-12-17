@@ -34,17 +34,23 @@ def main():
     parser.add_argument("checkpoint", type=Path)
     parser.add_argument("source", type=Path)
     parser.add_argument("--device", default="cpu")
+    parser.add_argument("--min-component-score", type=float, help="Optional dense model abstention threshold")
     parser.add_argument("--shape", nargs=3, type=int,
                         metavar=("X", "Y", "Z"), help="Resolution for legacy fixed-box checkpoints")
     args = parser.parse_args()
+    if args.min_component_score is not None and not 0 <= args.min_component_score <= 1:
+        parser.error("--min-component-score must be between 0 and 1")
     volume, affine = load_volume(args.source)
     checkpoint = torch.load(args.checkpoint, map_location=args.device, weights_only=True)
     if "threshold" in checkpoint and "shape_xyz" in checkpoint:
         from prjiav.dense_infer import localize
         if args.shape and args.shape != checkpoint["shape_xyz"]:
             parser.error("--shape must match the dense checkpoint resolution")
-        print(json.dumps(localize(checkpoint, volume, affine, torch.device(args.device)), indent=2))
+        print(json.dumps(localize(checkpoint, volume, affine, torch.device(args.device),
+                                  min_component_score=args.min_component_score), indent=2))
         return
+    if args.min_component_score is not None:
+        parser.error("--min-component-score requires a dense checkpoint")
     if args.shape is None:
         parser.error("--shape is required for legacy fixed-box checkpoints")
     with redirect_stdout(sys.stderr):
