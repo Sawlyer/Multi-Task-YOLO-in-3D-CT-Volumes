@@ -203,3 +203,5 @@ SHA256 protocole figé : `55c64753530e609e57052c616d511958adcbaf1f96474f8de92d66
 Environnement : Python 3.12.10, PyTorch 2.9.1+cu128, CUDA 12.8 (build PyTorch), Ultralytics 8.3.228, NumPy 2.5.4, nibabel 5.5.0, OpenCV 5.1.0.95. Les données, prédictions par cas, poids, logs et caches restent hors Git. Le code est portable vers une installation CUDA ou Apptainer compatible sur Juliet ; les temps sont ceux de la RTX 5080.
 
 Références : [TotalSegmentator v3](https://zenodo.org/records/22688904), [Wasserthal et al., 2023](https://doi.org/10.1148/ryai.230024), et [code source Ultralytics](https://github.com/ultralytics/ultralytics). L’usage et la redistribution des composants Ultralytics restent soumis à leurs conditions de licence.
+
+Campagne suivante : [amélioration ciblée de la couverture](RECHERCHE_COUVERTURE.md).
