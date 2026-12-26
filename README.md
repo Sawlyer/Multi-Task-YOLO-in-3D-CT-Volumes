@@ -20,6 +20,8 @@ See [LIMITES.md](LIMITES.md) for current methodological limits and priorities, a
 
 The [fast YOLO filter](docs/FILTRE_YOLO.md), [results](docs/FILTRE_YOLO_RESULTATS.md), and [reproduction commands](docs/REPRODUIRE_FILTRE.md) cover transferred AMOS weights, 2D/2.5D, joint training, the official test and resource costs.
 
+See [joint-model improvement and fresh-cohort confirmation](docs/AMELIORATION_MULTITACHE.md) for the lightweight 24-slice multitask model.
+
 ## Compute environment
 
 The planned compute target is Juliet on MesoNET (Slurm, your assigned account, partition `mesonet`) using the validated PyTorch 25.09 Apptainer image. All GPU work must run in a Slurm allocation, not on the Juliet login node.

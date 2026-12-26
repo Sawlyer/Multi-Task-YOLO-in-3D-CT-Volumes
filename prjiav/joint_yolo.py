@@ -102,6 +102,10 @@ def main():
     raw=(raw-state["hu_mean"])/state["hu_scale"]
     with torch.inference_mode(),torch.autocast(torch.device(args.device).type,enabled=args.device.startswith("cuda")):
         prediction,cover,quality=model(torch.from_numpy(gray)[None].to(args.device),raw[None].to(args.device))
+    if "coverage_bias" in config:
+        cover=cover+torch.tensor(config["coverage_bias"],device=cover.device)
+    if "hu_bias" in config:
+        quality=quality+torch.tensor(config["hu_bias"],device=quality.device)
     records=decode(prediction,config["count"],config["size"])
     organs={}
     for i,organ in enumerate(ORGANS):

@@ -81,13 +81,18 @@ def batch(case,mean,scale,device):
 
 
 @torch.inference_mode()
-def predict(model,cases,mean,scale,device):
+def predict(model,cases,mean,scale,device,config=None):
     model.eval()
+    config=config or {}
     rows=[]
     for case in cases:
         gray,hu,_=batch(case,mean,scale,device)
         with torch.autocast(device.type,enabled=device.type=="cuda"):
             p,c,q=model(gray,hu)
+        if "coverage_bias" in config:
+            c=c+torch.tensor(config["coverage_bias"],device=device)
+        if "hu_bias" in config:
+            q=q+torch.tensor(config["hu_bias"],device=device)
         rows.append((case,decode(p,gray.shape[1],gray.shape[-1]),c.argmax(-1)[0].cpu().numpy(),int(q.argmax(-1))))
     return rows
 

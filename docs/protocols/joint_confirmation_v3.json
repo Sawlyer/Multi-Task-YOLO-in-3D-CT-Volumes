@@ -1,0 +1,42 @@
+{
+  "manifest_sha256": "d092a8b7209868d580d21e1dda9186db2c322a188ae5c7758bc0eb583882042d",
+  "subjects": 30,
+  "bootstrap_seed": 2034,
+  "metrics": [
+    "AP50",
+    "coverage macro F1",
+    "HU macro F1"
+  ],
+  "checkpoints": {
+    "previous": {
+      "sha256": "4e67a673b1381fa2629a78755407f50324cef3c3bad3e3c366467d83e574de50",
+      "config": {
+        "size": 320,
+        "count": 12,
+        "threshold": 0.3,
+        "gap": 0
+      }
+    },
+    "candidate": {
+      "sha256": "d953609c5c28c2dfc8074fc8afc7e0510f61430d041b2912317f49b91722c780",
+      "config": {
+        "size": 320,
+        "count": 24,
+        "threshold": 0.4,
+        "gap": 2,
+        "coverage_bias": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "hu_bias": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      }
+    }
+  }
+}
