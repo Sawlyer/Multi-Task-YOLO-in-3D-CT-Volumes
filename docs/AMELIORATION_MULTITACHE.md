@@ -63,3 +63,5 @@ Intervalles bootstrap appariés à 95 % sur les différences : mAP50 [−0,047 ;
 Le nombre de paramètres reste identique et le traitement demeure inférieur à 40 ms en médiane sur la RTX 5080. La mémoire et la latence augmentent avec le nombre de coupes. Le coût inclut préparation, tête HU, tête couverture, localisation et reconstruction. La version 24 coupes est le candidat multitâche retenu pour la suite. Les contrôles anatomiques et HU restent évalués sur des simulations, pas sur des défauts cliniques annotés.
 
 Une première exécution de confirmation a échoué à cause d'un nom de variable réutilisé dans le chronométrage. La relance utilise le même protocole JSON, dont le SHA256 est `7b494ba7ba1a5da29f52314ed1816de79d0fec06cd8e042b79d3cbec16925819`. Aucun poids ni seuil n'a changé entre les tentatives.
+
+Campagne de recherche suivante : [compromis qualité/coût sur 40 CT indépendants](RECHERCHE_YOLO_MULTITACHE.md).
