@@ -196,3 +196,5 @@ SHA256 protocole : `31e45d41e3ff2ac1ca8518be825c783ece3dfd68e38c5aafe141857645a9
 SHA256 checkpoint initial : `d953609c5c28c2dfc8074fc8afc7e0510f61430d041b2912317f49b91722c780`.
 
 Environnement : Python 3.12.10, PyTorch 2.9.1+cu128, Ultralytics 8.3.228, NumPy 2.5.4, nibabel 5.5.0, OpenCV 5.1.0.95. Scans, poids, logs et sorties par cas restent hors Git. Source [TotalSegmentator v3](https://zenodo.org/records/22688904).
+
+Campagne suivante : [objectif 90 % de couverture, 100 CT réservés](RECHERCHE_COUVERTURE_V2.md).
