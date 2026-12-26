@@ -18,6 +18,8 @@ See [BENCHMARK_EXTERNE.md](BENCHMARK_EXTERNE.md) for the RadYOLO, MedYOLO, and n
 
 See [LIMITES.md](LIMITES.md) for current methodological limits and priorities, and the [follow-up experiments](docs/Suite_experiences.md) for the native crop and YOLO resolution experiments.
 
+The [fast YOLO filter](docs/FILTRE_YOLO.md), [results](docs/FILTRE_YOLO_RESULTATS.md), and [reproduction commands](docs/REPRODUIRE_FILTRE.md) cover transferred AMOS weights, 2D/2.5D, joint training, the official test and resource costs.
+
 ## Compute environment
 
 The planned compute target is Juliet on MesoNET (Slurm, your assigned account, partition `mesonet`) using the validated PyTorch 25.09 Apptainer image. All GPU work must run in a Slurm allocation, not on the Juliet login node.

@@ -31,8 +31,14 @@ def main():
         config["coverage"]=calibrate(rows)
         (args.output/f"{name}-config.json").write_text(json.dumps(config,indent=2))
         held,_=bench(detector,args,"holdout",split["holdout"],config)
+        fast=dict(chosen,model=name,context=1 if name=="triplets" else 0,count=24)
+        fast_tune,_=bench(detector,args,"tune",split["tune"],fast)
+        fast_config=fast_tune["config"]
+        (args.output/f"{name}-fast-config.json").write_text(json.dumps(fast_config,indent=2))
+        fast_held,_=bench(detector,args,"holdout",split["holdout"],fast_config)
         simulated=coverage_rows(detector,args.source,split["holdout"],config,(.25,.4,.55))
         results[name]={"tune":tune,"holdout":held,"checkpoint_sha256":hashlib.sha256(path.read_bytes()).hexdigest(),
+            "fast_tune":fast_tune,"fast_holdout":fast_held,
             "coverage":{f:coverage_metrics([r for r in simulated if r["fraction"] in (0,f)],config["coverage"])
                          for f in (.25,.4,.55)}}
         print(name,held["ap3d"]["0.5"]["mean"],flush=True)

@@ -3,7 +3,7 @@ import unittest
 import numpy as np
 import torch
 
-from prjiav.fast_filter import input_slice, input_triplet, native_box, assemble, SharedHeads
+from prjiav.fast_filter import input_slice, input_triplet, native_box, assemble, SharedHeads, coverage_rule
 
 
 class FastFilterTest(unittest.TestCase):
@@ -26,6 +26,8 @@ class FastFilterTest(unittest.TestCase):
         np.testing.assert_allclose(p["box"],[.1,.2,.2,.6,.5,.5])
         self.assertEqual(p["planes"],2)
         self.assertIsNone(assemble(a,10,.9))
+        self.assertEqual(coverage_rule(None),"indeterminate")
+        self.assertEqual(coverage_rule(p),"covered_proxy")
 
     def test_shared_auxiliary_gradients(self):
         model=SharedHeads(16,123,10)

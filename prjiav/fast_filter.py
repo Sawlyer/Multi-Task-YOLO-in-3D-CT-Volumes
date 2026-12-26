@@ -146,6 +146,47 @@ class HUFilter:
         return dict(zip(self.labels, map(float, scores)))
 
 
+class SlabHUFilter(HUFilter):
+    """Local intensity check, one small classifier over eight axial slabs."""
+    def __init__(self, checkpoint):
+        super().__init__(checkpoint)
+        state=torch.load(checkpoint,map_location="cpu",weights_only=True)
+        self.slabs=int(state["slabs"])
+        self.threshold=float(state["threshold"])
+        self.overlap=bool(state.get("overlap",False))
+
+    @torch.inference_mode()
+    def predict(self, volume):
+        if volume.shape[2]<self.slabs:
+            raise ValueError("Insufficient depth for the calibrated HU slabs")
+        features=[]
+        if self.overlap:
+            depth=volume.shape[2]
+            if depth<2*self.slabs:
+                raise ValueError("Insufficient depth for overlapping HU slabs")
+            data,positions=[],[]
+            for indices in np.array_split(np.arange(depth),self.slabs):
+                step=max(1,int(volume.shape[0]*volume.shape[1]*len(indices)/10000))
+                planes=[volume[:,:,z].ravel(order="K")[::step] for z in indices]
+                data.append(np.concatenate(planes))
+                positions.append(np.repeat(indices,[len(p) for p in planes]))
+            data,z=np.concatenate(data),np.concatenate(positions)
+            edges=[p[0] for p in np.array_split(np.arange(depth),2*self.slabs)]+[depth]
+            for i in range(len(edges)-2):
+                features.append(intensity_features(data[(z>=edges[i])&(z<edges[i+2])]))
+        else:
+            for slab in np.array_split(volume,self.slabs,axis=2):
+                values=slab.ravel(order="K")
+                features.append(intensity_features(values[::max(1,values.size//10000)]))
+        x=torch.tensor(np.stack(features))
+        p=self.model((x-self.center)/self.scale).softmax(-1).numpy()
+        slab,anomaly=np.unravel_index(p[:,1:].argmax(),p[:,1:].shape)
+        confidence=float(p[slab,anomaly+1])
+        category=self.labels[anomaly+1] if confidence>=self.threshold else self.labels[0]
+        return {"class":category,"max_defect_score":confidence,"slab":int(slab),"slabs":len(features),
+                "scores_by_slab":[dict(zip(self.labels,map(float,row))) for row in p]}
+
+
 def coverage_features(proposal, count, organ):
     if proposal is None:
         return [0., 0., 0., 0., 0., 0., *np.eye(len(ORGANS))[organ].tolist()]
@@ -166,6 +207,14 @@ def coverage_decision(proposal, count, organ, calibration):
     if proposal is None and classification != "cropped_outside":
         classification = "indeterminate"
     return classification, dict(zip(labels, map(float, probabilities)))
+
+
+def coverage_rule(proposal):
+    """Return a boundary proxy; absence of a detection is indeterminate."""
+    if proposal is None:
+        return "indeterminate"
+    box=proposal["box"]
+    return "partially_cropped" if min(box[2],1-box[5])<=0 else "covered_proxy"
 
 
 class SharedHeads(nn.Module):
@@ -194,10 +243,14 @@ def main():
         parser.add_argument(arg, type=Path)
     parser.add_argument("--device", default="0")
     parser.add_argument("--shared-heads", type=Path, help="Joint auxiliary head checkpoint on the transferred YOLO backbone")
+    parser.add_argument("--local-hu", action="store_true", help="Use a calibrated eight-slab HU checkpoint")
     args = parser.parse_args()
     torch.set_num_threads(2)
-    config = json.loads(args.config.read_text())
+    settings = json.loads(args.config.read_text())
+    config = settings.get("config", settings)
     detector = SliceLocalizer(args.weights, args.device)
+    if args.shared_heads and args.local_hu:
+        parser.error("--local-hu is only available with the specialized HU filter")
     if args.shared_heads:
         state = torch.load(args.shared_heads, map_location="cpu", weights_only=True)
         if hashlib.sha256(args.weights.read_bytes()).hexdigest() != state["weights_sha256"]:
@@ -207,7 +260,7 @@ def main():
         heads = SharedHeads(*state["dims"]).eval()
         heads.load_state_dict(state["model"])
     else:
-        hu = HUFilter(args.hu)
+        hu = SlabHUFilter(args.hu) if args.local_hu else HUFilter(args.hu)
     start = perf_counter()
     ct, affine = load_volume(args.source)
     loaded = perf_counter()
@@ -234,8 +287,10 @@ def main():
             category = max(probability,key=probability.get)
             if proposal is None and category != "cropped_outside":
                 category = "indeterminate"
-        else:
+        elif "coverage" in config:
             category, probability = coverage_decision(proposal, min(ct.shape[2], config["count"]), i, config["coverage"])
+        else:
+            category, probability = coverage_rule(proposal), None
         accepted = proposal is not None and category not in ("cropped_outside", "indeterminate")
         bounds = np.asarray(proposal["box"]).reshape(2, 3) * ct.shape if accepted else None
         organs[organ] = {"coverage_proxy": category, "coverage_scores": probability,

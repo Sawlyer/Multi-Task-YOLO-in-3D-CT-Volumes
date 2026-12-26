@@ -9,7 +9,7 @@ import numpy as np
 import torch
 
 from prjiav.dense_model import DenseModel, component_boxes, windows
-from prjiav.fast_filter import SliceLocalizer, HUFilter, coverage_decision, SharedHeads, assemble, coverage_features, shared_predictions
+from prjiav.fast_filter import SliceLocalizer, HUFilter, coverage_decision, coverage_rule, SharedHeads, assemble, coverage_features, shared_predictions
 from prjiav.hu_reference import intensity_features
 from prjiav.infer import load_volume
 from prjiav.resampling import resample_hu
@@ -21,15 +21,16 @@ def main():
         parser.add_argument(key,type=Path)
     parser.add_argument("--shared-heads",type=Path)
     parser.add_argument("--quality-config",type=Path)
+    parser.add_argument("--cpu-count",type=int,default=12)
     args=parser.parse_args()
     torch.set_num_threads(2)
     config=json.loads(args.config.read_text())
     subjects=json.loads(args.partitions.read_text())["subjects"]["holdout"]
     hu=HUFilter(args.hu)
     rows={}
-    names=["yolo",*(["yolo_quality"] if args.quality_config else []),"dense96","dense128"]
+    names=["yolo",*(["yolo_shared"] if args.shared_heads else []),*(["yolo_quality"] if args.quality_config else []),"dense96","dense128"]
     for name in names:
-        shared_mode=name=="yolo" and args.shared_heads is not None
+        shared_mode=name=="yolo_shared"
         if name.startswith("yolo"):
             detector=SliceLocalizer(args.weights)
             settings=json.loads(args.quality_config.read_text()) if name=="yolo_quality" else config
@@ -49,6 +50,8 @@ def main():
                     with torch.inference_mode():
                         return shared_predictions(heads,state,visual[None],geometry[None],features[None])
                 proposals=detector.locate(ct,settings)
+                if "coverage" not in settings:
+                    return [coverage_rule(p) for p in proposals]
                 return [coverage_decision(p,min(settings["count"],ct.shape[2]),i,settings["coverage"])
                         for i,p in enumerate(proposals)]
         else:
@@ -96,6 +99,30 @@ def main():
             del model
         gc.collect()
         torch.cuda.empty_cache()
+    if args.cpu_count:
+        detector=SliceLocalizer(args.weights,"cpu")
+        subset=subjects[:args.cpu_count]
+        warm,_=load_volume(args.source/subset[0]/"ct.nii.gz")
+        detector.locate(warm,config)
+        del warm
+        times=[]
+        for subject in subset:
+            start=perf_counter()
+            volume,_=load_volume(args.source/subject/"ct.nii.gz")
+            loaded=perf_counter()
+            proposals=detector.locate(volume,config)
+            [coverage_rule(p) for p in proposals]
+            located=perf_counter()
+            hu.predict(volume)
+            finished=perf_counter()
+            times.append([1000*(loaded-start),1000*(located-loaded),1000*(finished-located),1000*(finished-start)])
+        a=np.array(times)
+        rows["yolo_cpu"]={"subjects":len(subset),"cpu_threads":torch.get_num_threads(),
+            "load_ms_p50_p95":np.percentile(a[:,0],[50,95]).tolist(),
+            "localization_and_coverage_ms_p50_p95":np.percentile(a[:,1],[50,95]).tolist(),
+            "hu_ms_p50_p95":np.percentile(a[:,2],[50,95]).tolist(),
+            "total_ms_p50_p95":np.percentile(a[:,3],[50,95]).tolist(),"peak_mib":None}
+        print("yolo_cpu",rows["yolo_cpu"],flush=True)
     args.output.write_text(json.dumps(rows,indent=2))
 
 
