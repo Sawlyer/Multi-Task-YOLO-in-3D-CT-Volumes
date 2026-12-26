@@ -179,3 +179,5 @@ SHA256 protocole : `181e3ff66aac95f1cb35b91940430ba7d50c31ed1ef6162912166701099a
 SHA256 checkpoint distillé : `7725f4753e5a5efe7a216b5ca38641a926cac735b4ff59785765da2adfebc5c3`.
 
 Python 3.12.10, PyTorch 2.9.1+cu128, Ultralytics 8.3.228, NumPy 2.5.4, nibabel 5.5.0, OpenCV 5.1.0.95, scikit-learn 1.10.0. Scans, poids et prédictions par cas restent hors Git. Source [TotalSegmentator v3](https://zenodo.org/records/22688904).
+
+Campagne suivante : [Recherche couverture v3](RECHERCHE_COUVERTURE_V3.md).
