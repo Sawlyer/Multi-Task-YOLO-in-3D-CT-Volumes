@@ -1,0 +1,37 @@
+{
+  "id": "official-transferred-yolo-shared-filter-v1",
+  "config": {
+    "model": "n",
+    "size": 320,
+    "count": 24,
+    "batch": 12,
+    "orientation": "flip",
+    "threshold": 0.3,
+    "gap": 1
+  },
+  "selection": "Fastest Nano configuration with tune AP50 >= 0.70; auxiliary epoch selected on 25 tune CT",
+  "train_auxiliary_subjects": 96,
+  "tune_subjects": 25,
+  "official_subjects": 109,
+  "primary_metric": "raw macro 3D AP at IoU 0.50",
+  "secondary": [
+    "gated AP",
+    "coverage proxy F1 on native axial crops",
+    "HU F1 on stress simulations"
+  ],
+  "seed": 2028,
+  "prior_official_protocol": "official_localization_v1.json",
+  "pretrained_source": "AMOS22 checkpoint supplied by former project group (640, 50 epochs metadata)",
+  "weights": {
+    "path": "external/previous-weights/bestYOLOV11n.pt",
+    "sha256": "67937e12549c4cd74a34b98e64f7a1fda88ba1a15fce9f0b94fd82123c5dcc6d"
+  },
+  "heads": {
+    "path": "fast-filter-v1/shared-heads/heads.pt",
+    "sha256": "aa3b7b95f08043876ccf54b075b5c86b11bb10f9f370147338b36af286a7c403"
+  },
+  "hu": {
+    "path": "hu-wide-2027/model.pt",
+    "sha256": "ef788b10efb7b666637d5c06ce5b418e5aba88e870d54a79dcc403e20d0c3a9f"
+  }
+}
